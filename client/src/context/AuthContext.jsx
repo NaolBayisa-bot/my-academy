@@ -47,8 +47,8 @@ export function AuthProvider({ children }) {
     return res.data
   }
 
-  const register = async (name, email, password) => {
-    const res = await api.post('/auth/register', { name, email, password })
+  const register = async (name, email, password, category_id) => {
+    const res = await api.post('/auth/register', { name, email, password, category_id })
     // Register returns a token + user, so the user is logged in automatically.
     persistSession(res.data.token, res.data.user)
     return res.data

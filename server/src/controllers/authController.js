@@ -1,6 +1,6 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const { User } = require('../models');
+const { User, Category } = require('../models');
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -20,9 +20,17 @@ const serializeUser = (user) => {
 // Creates a new student user and returns the user (without password_hash)
 // along with a signed JWT.
 exports.register = async (req, res, next) => {
-  const { name, email, password } = req.body;
+  const { name, email, password, category_id } = req.body;
 
   try {
+    // Validate the selected category exists when one is provided.
+    if (category_id) {
+      const category = await Category.findByPk(category_id);
+      if (!category) {
+        return res.status(400).json({ error: 'Invalid category selected.' });
+      }
+    }
+
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const user = await User.create({
@@ -30,7 +38,7 @@ exports.register = async (req, res, next) => {
       email,
       password_hash: hashedPassword,
       role: 'student',
-      category_id: null,
+      category_id: category_id || null,
     });
 
     const token = generateToken(user);

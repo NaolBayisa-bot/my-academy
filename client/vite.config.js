@@ -1,7 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { resolve } from 'path'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -9,14 +8,14 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'https://my-academy-2y6e.onrender.com',
+        target: 'http://localhost:5000', // local Express backend (connects to Neon)
         changeOrigin: true,
       },
     },
   },
   resolve: {
     alias: {
-      '@': resolve(__dirname, './src'),
+      '@': import.meta.dirname + '/src', // Vite 8: replace deprecated __dirname
     },
   },
 })

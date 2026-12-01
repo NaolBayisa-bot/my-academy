@@ -12,13 +12,20 @@
 //
 require('dotenv').config();
 
+// Only require SSL for remote databases (e.g. Neon). Local Docker Compose
+// Postgres does not have SSL enabled.
+const isRemoteDb = /^(https?|postgres(ql)?):\/\/.*\.(neon\.tech|aws|azure|gcp|db\.|ec2\.|compute\.|[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)/i.test(
+  process.env.DATABASE_URL || ''
+);
+
 const base = {
   use_env_variable: 'DATABASE_URL',
   dialect: 'postgres',
   logging: false,
-  dialectOptions: {
-    ssl: { require: true, rejectUnauthorized: false },
-  },
+  prepareThreshold: 0, // Neon pooler (PgBouncer) does not support prepared statements
+  dialectOptions: isRemoteDb
+    ? { ssl: { require: true, rejectUnauthorized: false } }
+    : {},
 };
 
 module.exports = {

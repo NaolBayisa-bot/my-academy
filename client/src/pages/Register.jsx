@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { dashboardPathForRole } from '../utils/dashboardPath'
-import { Button, Field, Input, Alert } from '../components/ui'
+import { Button, Field, Input, Alert, Select } from '../components/ui'
+import api from '../api/axios'
 
 const CATEGORY_CONTEXT = {
   cybersecurity: {
@@ -30,21 +31,50 @@ function Register() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [categoryId, setCategoryId] = useState('')
   const [error, setError] = useState(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [categories, setCategories] = useState([])
+  const [categoriesLoading, setCategoriesLoading] = useState(true)
 
   const categorySlug = searchParams.get('category')
   const categoryContext = CATEGORY_CONTEXT[categorySlug] ?? null
+
+  // Fetch available categories for the registration selector.
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const res = await api.get('/categories')
+        setCategories(res.data.categories || [])
+      } catch {
+        setCategories([])
+      } finally {
+        setCategoriesLoading(false)
+      }
+    }
+
+    fetchCategories()
+  }, [])
 
   // ══ handlers ══
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError(null)
+
+    if (!categoryId) {
+      setError('Please select a category before registering.')
+      return
+    }
+
+    setSubmitting(true)
     try {
-      const { user } = await register(name, email, password)
+      const { user } = await register(name, email, password, categoryId)
       navigate(dashboardPathForRole(user.role))
     } catch (err) {
       setError(err.response?.data?.error || 'Registration failed. Please try again.')
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -114,10 +144,45 @@ function Register() {
               />
             </Field>
 
+            <Field label="Category" htmlFor="register-category">
+              <Select
+                id="register-category"
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+                required
+              >
+                <option value="">Select a category</option>
+                {categoriesLoading ? (
+                  <option disabled>Loading categories…</option>
+                ) : (
+                  categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))
+                )}
+              </Select>
+            </Field>
+
             {error && <Alert tone="error">{error}</Alert>}
 
-            <Button type="submit" className="mt-1 w-full" size="lg">
-              Register
+            <Button
+              type="submit"
+              className="mt-1 w-full"
+              size="lg"
+              disabled={submitting}
+            >
+              {submitting ? (
+                <>
+                  <span
+                    className="mr-2 h-3.5 w-3.5 animate-spin rounded-full border-2 border-cyan-default border-t-transparent"
+                    aria-hidden="true"
+                  />
+                  Creating account…
+                </>
+              ) : (
+                'Register'
+              )}
             </Button>
           </form>
 
